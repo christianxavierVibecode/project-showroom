@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Lyric Player</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'JetBrains Mono',monospace;background:#000}
+  #stage{perspective:1100px}
+  #world{position:absolute;left:0;top:0;width:2400px;transform-origin:0 0;will-change:transform;
+    -webkit-box-reflect:below 0 linear-gradient(transparent 80%,rgba(0,0,0,.18))}
+  .line{position:absolute;left:0;width:2400px;height:80px;line-height:80px;font-size:48px;font-weight:700;
+    white-space:pre;padding-left:160px;transition:opacity .4s;color:#d6d9e6}
+  .line.on{background:#111a2c;box-shadow:0 0 0 1px #24324d}
+  .no{position:absolute;left:32px;font-size:30px;color:#3b4258}
+  .on .no{border-right:4px solid #35d07f;padding-right:16px}
+  .on .code{text-shadow:0 0 18px currentColor}
+  .k{color:#ff3d68}.v{color:#35b7e8}.f{color:#a98bff}.s{color:#f2bd3a}.c{color:#b57cf0;font-style:italic}.p{color:#8b90a5}.b{color:#ffe234}
+  .cur{display:inline-block;width:6px;height:56px;background:#fff;vertical-align:middle;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  #scan{background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,.25) 3px 4px)}
+  #vig{background:radial-gradient(ellipse at center,transparent 45%,#000 100%)}
+  #ui{transition:opacity .4s}
+  body.hide #ui{display:none}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.5rem 1rem;border:1px solid #334155;border-radius:.5rem;color:#e2e8f0}
+  .btn:hover{border-color:#94a3b8}
+  .btn:focus-visible,.btn:focus-within{outline:2px solid #fb7185;outline-offset:2px}
+  body.idle #ui{opacity:0;pointer-events:none}
+</style>
+</head>
+<body class="h-screen overflow-hidden text-slate-300">
+<div id="stage" class="fixed inset-0 overflow-hidden"><div id="world"></div></div>
+<div id="vig" class="fixed inset-0 pointer-events-none"></div>
+<div id="scan" class="fixed inset-0 pointer-events-none"></div>
+
+<div id="ui" class="fixed inset-x-0 bottom-0 max-h-full overflow-y-auto bg-gradient-to-t from-black via-black/90 pt-16 text-sm leading-6">
+  <div class="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+    <div class="rounded-2xl border border-slate-800 bg-slate-950/90 p-6 lg:p-8">
+      <header class="mb-8">
+        <h1 class="text-2xl font-bold leading-tight tracking-tight text-white">Code Lyric Player</h1>
+        <p id="msg" class="mt-2 max-w-prose text-slate-400" role="status">Mode contoh. Pilih lagu dan file SRT milikmu.</p>
+        <p class="mt-2 text-slate-500">Tekan H untuk menyembunyikan atau memunculkan panel ini.</p>
+      </header>
+      <input id="seek" type="range" min="0" max="1" step="0.1" value="0" class="block h-6 w-full accent-rose-500" aria-label="Posisi lagu">
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-6">
+        <div class="flex items-center gap-4">
+          <button id="play" class="btn w-32 !border-rose-600 bg-rose-600 font-bold text-white hover:bg-rose-500">Putar</button>
+          <span id="time" class="tabular-nums text-slate-400">0:00 / 0:00</span>
+        </div>
+        <div class="flex flex-wrap gap-4">
+          <label class="btn cursor-pointer">Pilih lagu<input id="fa" type="file" accept="audio/*" class="sr-only"></label>
+          <label class="btn cursor-pointer">Pilih SRT<input id="fs" type="file" accept=".srt" class="sr-only"></label>
+          <button id="full" class="btn">Layar penuh</button>
+        </div>
+      </div>
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-6 text-slate-400">
+        <div class="flex items-center gap-4">
+          <span>Geser lirik</span>
+          <button id="minus" class="btn w-12" aria-label="Lirik lebih lambat">−</button>
+          <span id="off" class="w-12 text-center tabular-nums text-white">0.0s</span>
+          <button id="plus" class="btn w-12" aria-label="Lirik lebih cepat">+</button>
+        </div>
+        <label class="flex min-h-[3rem] cursor-pointer items-center gap-4"><input id="cam" type="checkbox" class="h-4 w-4 accent-rose-500" checked> Kamera bergerak</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const audio = new Audio();
+const DEMO = `1
+00:00:03,000 --> 00:00:06,000
+Halo ini contoh lirik
+
+2
+00:00:06,500 --> 00:00:09,500
+Setiap baris diketik pelan
+
+3
+00:00:10,000 --> 00:00:13,000
+Kamera bergerak mengikuti kursor
+
+4
+00:00:13,500 --> 00:00:16,500
+Ganti dengan lagumu sendiri`;
+
+let cues = [], els = [], title = 'lagu_contoh', offset = 0, active = -1;
+let hasAudio = false, vPlay = false, vTime = 0, last = performance.now();
+
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const secs = t => t.replace(',', '.').split(':').reduce((a, b) => a * 60 + +b, 0);
+const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+function parseSRT(text) {
+  return text.replace(/^\uFEFF/, '').replace(/\r/g, '').split(/\n\s*\n/).map(block => {
+    const rows = block.split('\n');
+    const i = rows.findIndex(r => r.includes('-->'));
+    if (i < 0) return null;
+    const [a, b] = rows[i].split('-->').map(x => secs(x.trim().split(' ')[0]));
+    const txt = rows.slice(i + 1).join(' ').replace(/<[^>]+>|\{[^}]+\}/g, '').trim();
+    return txt ? {start: a, end: b, text: txt} : null;
+  }).filter(Boolean).sort((x, y) => x.start - y.start);
+}
+
+// Ubah satu baris lirik menjadi potongan [teks, warna]
+function codify(text, i) {
+  const [first, ...rest] = text.split(/\s+/);
+  const joined = rest.join('_').toLowerCase();
+  if (!rest.length) return [[first, 'f'], ['()', 'b']];
+  switch (i % 4) {
+    case 0: return [[first, 'v'], ['.', 'p'], [joined, 'f'], ['()', 'b']];
+    case 1: return [['    "' + text + '"', 's']];
+    case 2: return [[first + ', ' + joined, 'k'], ['()', 'b']];
+    default: return [[first.toLowerCase(), 'v'], [' = ', 'p'], ['"' + rest.join(' ') + '"', 's']];
+  }
+}
+
+function build(list) {
+  const intro = list.length && list[0].start >= 2
+    ? [{start: 0, end: list[0].start, text: title, parts: [['# ' + title, 'c']]}] : [];
+  cues = intro.concat(list.map((c, i) => ({...c, parts: codify(c.text, i)})));
+  const file = esc(title.toLowerCase().replace(/\W+/g, '_')) + '.py';
+  $('world').innerHTML = `<div style="position:absolute;left:160px;top:-224px;font-size:32px;line-height:1.5;white-space:pre">
+    <div class="p" style="margin-bottom:24px">${file} — Code Lyric Player</div>
+    <div style="border-top:4px solid #a98bff;display:inline-block;padding:8px 24px;background:#0d1220">${file} <span class="s">●</span></div>
+    <div style="margin-top:16px">LIRIK  ›  src  ›  <span class="text-white">${file}</span>  ›  <span class="k">def</span> <span class="s">putar_lagu</span></div></div>`;
+  els = cues.map((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'line';
+    d.style.top = i * 88 + 'px';
+    d.innerHTML = `<span class="no">${String(i + 1).padStart(2, '0')}</span><span class="code"></span>`;
+    $('world').appendChild(d);
+    return d;
+  });
+  active = -1;
+}
+
+function typed(parts, n) {
+  return parts.map(([t, cls]) => {
+    const out = t.slice(0, Math.max(0, n));
+    n -= t.length;
+    return `<span class="${cls}">${esc(out)}</span>`;
+  }).join('');
+}
+
+// Sudut kamera: [rotateX, rotateY, rotateZ, skala]
+const SHOTS = [[18, 22, -7, 1], [8, -24, 5, .9], [-12, 16, 4, 1.1], [24, -8, -4, .95], [2, 6, -1, .85]];
+const camera = {x: 500, y: 0, rx: 18, ry: 22, rz: -7, s: 1};
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, .1);
+  last = now;
+  if (vPlay) vTime += dt;
+  const end = hasAudio ? audio.duration || 0 : (cues.at(-1)?.end || 0) + 2;
+  if (vPlay && vTime >= end) { vPlay = false; vTime = end; }
+  const t = hasAudio ? audio.currentTime : vTime;
+  const lt = t + offset;
+
+  let idx = -1;
+  while (idx + 1 < cues.length && cues[idx + 1].start <= lt) idx++;
+
+  els.forEach((el, i) => {
+    const c = cues[i], len = c.parts.reduce((a, p) => a + p[0].length, 0);
+    const dur = Math.max((c.end - c.start) * .75, .3);
+    const n = i < idx ? len : i > idx ? 0 : Math.floor(len * Math.min((lt - c.start) / dur, 1));
+    const key = n + '|' + (i === idx);
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      el.lastChild.innerHTML = typed(c.parts, n) + (i === idx ? '<i class="cur"></i>' : '');
+      el.classList.toggle('on', i === idx);
+    }
+    el.style.opacity = i > idx ? 0 : i === idx ? 1 : Math.max(.45 - (idx - i - 1) * .13, 0);
+  });
+
+  const line = els[Math.max(idx, 0)];
+  const cur = line?.querySelector('.cur');
+  const move = $('cam').checked;
+  const [rx, ry, rz, s] = move ? SHOTS[Math.max(idx, 0) % SHOTS.length] : [0, 0, 0, .9];
+  const fit = Math.min(1, Math.max(innerWidth / 1200, .42));
+  const tx = 160 + ((cur ? cur.offsetLeft : 400) - 160) * .65;
+  const goal = {x: tx, y: (line?.offsetTop || 0) + 40, rx, ry, rz, s: s * fit};
+  const ease = 1 - Math.exp(-dt * 3.5);
+  for (const k in goal) camera[k] += (goal[k] - camera[k]) * ease;
+  const sway = move ? Math.sin(now / 1800) * 2 : 0;
+  $('world').style.transform = `translate3d(${innerWidth / 2}px,${innerHeight * .35}px,0)
+    rotateX(${camera.rx}deg) rotateY(${camera.ry + sway}deg) rotateZ(${camera.rz}deg)
+    scale(${camera.s}) translate3d(${-camera.x}px,${-camera.y}px,0)`;
+
+  $('seek').max = end || 1;
+  $('seek').value = t;
+  $('time').textContent = `${fmt(t)} / ${fmt(end)}`;
+  $('play').textContent = (hasAudio ? !audio.paused : vPlay) ? 'Jeda' : 'Putar';
+  requestAnimationFrame(frame);
+}
+
+function toggle() {
+  if (hasAudio) audio.paused ? audio.play() : audio.pause();
+  else {
+    if (!vPlay && vTime >= +$('seek').max) vTime = 0;
+    vPlay = !vPlay;
+  }
+  wake();
+}
+
+let timer;
+function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    if ((vPlay || !audio.paused) && !$('ui').matches(':hover')) document.body.classList.add('idle');
+  }, 2500);
+}
+
+$('play').onclick = toggle;
+$('seek').oninput = e => hasAudio ? audio.currentTime = +e.target.value : vTime = +e.target.value;
+$('fa').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  URL.revokeObjectURL(audio.src);
+  audio.src = URL.createObjectURL(f);
+  hasAudio = true; vPlay = false;
+  title = f.name.replace(/\.[^.]+$/, '');
+  build(cues.filter(c => c.parts[0][1] !== 'c'));
+  $('msg').textContent = 'Lagu dimuat: ' + f.name;
+};
+$('fs').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const list = parseSRT(await f.text());
+  if (!list.length) return $('msg').textContent = 'SRT tidak terbaca. Periksa format waktunya (00:00:01,000 --> 00:00:04,000).';
+  build(list);
+  audio.currentTime = 0; vTime = 0;
+  $('msg').textContent = `${list.length} baris lirik dimuat dari ${f.name}`;
+};
+audio.onerror = () => $('msg').textContent = 'File lagu tidak bisa diputar. Coba MP3 atau M4A.';
+const shift = d => { offset = Math.round((offset + d) * 10) / 10; $('off').textContent = offset.toFixed(1) + 's'; };
+$('minus').onclick = () => shift(-.2);
+$('plus').onclick = () => shift(.2);
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); toggle(); }
+  if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+    document.body.classList.toggle('hide');
+    document.activeElement.blur();
+  }
+  wake();
+});
+addEventListener('pointermove', wake);
+addEventListener('pointerdown', wake);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('cam').checked = false;
+
+build(parseSRT(DEMO));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
