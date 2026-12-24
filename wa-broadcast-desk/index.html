@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f2f0"><title>WA Broadcast Desk</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{--yellow:#e4f222;--ink:#0c0a08;--obsidian:#1a1919;--paper:#fff;--bone:#f4f2f0;--ash:#6d6c6b;--hairline:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bone);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:400;font-feature-settings:"ss01" on}
+.card{background:#fff;border:1px solid var(--hairline);border-radius:16px}.field{width:100%;border:1px solid var(--hairline);border-radius:10px;background:#fff;padding:12px 14px;color:var(--ink)}.field:focus{outline:2px solid var(--ink);outline-offset:1px}
+.btn{min-height:42px;border-radius:6px;padding:10px 16px;transition:background .2s,border-color .2s}.primary{background:var(--yellow);border:1px solid var(--yellow);color:var(--ink)}.primary:hover{background:#d5e51d}.outline{background:#fff;border:1px solid var(--ink)}.outline:hover{background:var(--bone)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.micro{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ash)}.mono{font-variant-numeric:tabular-nums}.scroll{max-height:350px;overflow:auto}.phone-row{border-bottom:1px solid var(--hairline)}.phone-row:last-child{border:0}.tag{display:inline-flex;border:1px solid var(--hairline);border-radius:6px;padding:3px 7px;font-size:11px;white-space:nowrap}.good{background:#f7f8e8;border-color:#e4e9a5}.bad{background:#f7f0ef;color:#8a3328}
+</style>
+</head>
+<body>
+<header class="bg-white border-b border-[#e5e7eb]"><div class="max-w-6xl mx-auto px-5 sm:px-8 h-[68px] flex items-center justify-between">
+<div class="flex items-center gap-3"><div class="w-9 h-9 bg-[#1a1919] text-white rounded-lg flex items-center justify-center text-sm">WA</div><div><div class="text-sm">Broadcast Desk</div><div class="micro">Personal outreach workspace</div></div></div>
+<div class="hidden sm:block text-xs text-[#6d6c6b]">● Click-to-chat · wa.me</div></div></header>
+<main class="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
+<section class="max-w-3xl mb-8"><p class="micro mb-3">WHATSAPP / MESSAGE WORKFLOW</p><h1 class="text-[36px] sm:text-[48px] leading-[1.02] tracking-[-.045em]">Send the message.<br>One contact at a time.</h1><p class="mt-4 text-sm sm:text-base leading-7 text-[#6d6c6b]">Siapkan pesan broadcast dan daftar nomor. Aplikasi membuka chat WhatsApp dengan pesan yang sudah terisi; pengiriman tetap dilakukan manual dari WhatsApp.</p></section>
+<div class="grid lg:grid-cols-[1.08fr_.92fr] gap-5 items-start">
+<section class="card p-5 sm:p-6">
+<div class="flex justify-between gap-3 mb-5"><div><p class="micro mb-2">01 / COMPOSE</p><h2 class="text-xl">Pesan broadcast</h2></div><span class="tag">Text message</span></div>
+<label for="message" class="block text-sm mb-2">Isi pesan</label>
+<textarea id="message" rows="13" class="field text-sm leading-6 resize-y" placeholder="Tulis pesan broadcast di sini...">Halo, selamat malam teman-teman semua!
+
+Perkenalkan, saya Xavier, selaku Ketua Umum UKM IK sekaligus perwakilan panitia kegiatan Workshop Pelatihan Pembuatan Desain Iklan Digital yang telah dibawakan oleh Kak Faldi hari ini.
+
+Saya ingin menginformasikan bahwa sertifikat kegiatan sudah dapat diakses melalui submenu "Sertifikat Kegiatan" pada website berikut:
+
+https://s.id/Daftar-Workshop-DesignIK
+
+Jangan lupa untuk mengunggah sertifikat tersebut ke ID SPPM masing-masing, ya!
+
+Selain itu, untuk jadwal kegiatan selanjutnya saat ini masih dalam tahap koordinasi dan pembahasan bersama pemateri. Apabila sudah ada informasi lebih lanjut, akan segera kami sampaikan melalui grup ini.
+
+Saya juga ingin mengingatkan kembali mengenai tugas pembuatan desain poster iklan digital sederhana yang sebelumnya telah disampaikan oleh Kak Faldi. Bagi teman-teman yang sudah menyelesaikan tugasnya, hasil desain dapat dikumpulkan melalui Google Form berikut:
+
+https://forms.gle/oBzBYiksvEEe1xP77
+
+Terima kasih atas partisipasi dan antusiasme teman-teman dalam kegiatan hari ini. Mohon maaf apabila terdapat kekurangan selama pelaksanaan kegiatan.</textarea>
+<div class="flex justify-between gap-2 mt-2 text-xs text-[#6d6c6b]"><span>Pesan dan tautan akan diisikan ke chat WhatsApp.</span><span id="charCount" class="mono">0 karakter</span></div>
+<div class="border-t border-[#e5e7eb] my-6"></div>
+<div class="flex justify-between gap-3 mb-4"><div><p class="micro mb-2">02 / RECIPIENTS</p><h2 class="text-xl">Daftar nomor WhatsApp</h2></div><span class="tag">Satu nomor per baris</span></div>
+<label for="numbers" class="block text-sm mb-2">Nomor penerima</label><textarea id="numbers" rows="8" class="field text-sm leading-6 resize-y mono" placeholder="082248374274&#10;089540251626&#10;081380738080"></textarea>
+<div class="flex justify-between gap-3 mt-3"><p class="text-xs text-[#6d6c6b]">Mendukung format 08…, 628…, atau +628…</p><button id="clearNumbers" class="text-xs underline underline-offset-4">Hapus daftar</button></div>
+</section>
+<aside class="space-y-5">
+<section class="card p-5 sm:p-6"><p class="micro mb-2">03 / REVIEW</p><h2 class="text-xl mb-4">Ringkasan penerima</h2>
+<div class="grid grid-cols-3 gap-2"><div class="bg-[#f4f2f0] rounded-xl p-3"><div id="totalCount" class="text-2xl mono">0</div><div class="micro mt-1">Total</div></div><div class="bg-[#f4f2f0] rounded-xl p-3"><div id="validCount" class="text-2xl mono">0</div><div class="micro mt-1">Valid</div></div><div class="bg-[#f4f2f0] rounded-xl p-3"><div id="invalidCount" class="text-2xl mono">0</div><div class="micro mt-1">Tidak valid</div></div></div>
+<div class="flex justify-between mt-5 mb-2"><span class="text-sm">Daftar penerima</span><span id="listLabel" class="text-xs text-[#6d6c6b]">Belum ada nomor</span></div>
+<div id="recipientList" class="scroll border border-[#e5e7eb] rounded-xl"><div class="p-4 text-sm text-[#6d6c6b]">Masukkan nomor untuk melihat hasil validasi.</div></div>
+<div class="flex flex-wrap gap-2 mt-4"><button id="resetStatus" class="btn outline text-xs">Reset status</button><button id="exportCsv" class="btn outline text-xs">Ekspor daftar</button></div></section>
+<section class="card p-5 sm:p-6"><p class="micro mb-2">04 / SEND QUEUE</p><div class="flex justify-between items-center gap-3"><h2 class="text-xl">Antrean pengiriman</h2><span id="queueBadge" class="tag good">0 tersisa</span></div>
+<p class="text-sm leading-6 text-[#6d6c6b] mt-3">Buka chat penerima berikutnya. Setelah menekan tombol kirim di WhatsApp, kembali ke halaman ini dan tandai selesai untuk melanjutkan.</p>
+<div class="bg-[#1a1919] text-white rounded-xl p-4 mt-5"><div class="micro !text-[#aaa8a5] mb-2">PENERIMA BERIKUTNYA</div><div id="nextRecipient" class="text-lg mono">Belum tersedia</div><div id="progressText" class="text-xs text-[#aaa8a5] mt-2">0 dari 0 selesai</div><div class="h-1.5 bg-[#454343] rounded mt-4 overflow-hidden"><div id="progressBar" class="h-full bg-[#e4f222] w-0"></div></div></div>
+<div class="grid grid-cols-2 gap-2 mt-4"><button id="openChat" class="btn primary text-sm col-span-2">Buka chat WhatsApp berikutnya ↗</button><button id="markSent" class="btn outline text-sm" disabled>Tandai terkirim</button><button id="skipRecipient" class="btn outline text-sm" disabled>Lewati</button></div><p id="feedback" class="text-xs text-[#6d6c6b] mt-3" aria-live="polite">Antrean dibuat dari nomor valid dan tidak duplikat.</p></section>
+</aside></div>
+<section class="mt-6 bg-[#1a1919] text-white rounded-2xl p-5 sm:p-6"><p class="micro !text-[#aaa8a5] mb-2">IMPORTANT / HOW IT WORKS</p><h2 class="text-lg">wa.me bukan API pengiriman otomatis</h2><p class="text-sm leading-6 text-[#c4c1bd] mt-2">Tombol hanya membuka percakapan WhatsApp dengan teks yang sudah diisi. Anda tetap harus menekan tombol Kirim di WhatsApp. Halaman ini tidak mengirim pesan otomatis, tidak membutuhkan token API, dan tidak dapat memastikan pesan telah diterima atau dibaca.</p></section>
+<footer class="py-8 text-xs text-[#6d6c6b] flex flex-col sm:flex-row justify-between gap-2"><span>WA Broadcast Desk</span><span>Gunakan hanya untuk penerima yang setuju dihubungi.</span></footer>
+</main>
+<script>
+(() => {
+ const $=id=>document.getElementById(id), message=$('message'), numbers=$('numbers');
+ let recipients=[];
+ function normalize(raw){
+   let n=String(raw||'').replace(/\D/g,'');
+   if(n.startsWith('0')) n='62'+n.slice(1); else if(n.startsWith('8')) n='62'+n;
+   return /^628\d{8,11}$/.test(n)?n:null;
+ }
+ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function parse(){
+   const rows=numbers.value.split(/[\n,;\t]+/).map(x=>x.trim()).filter(Boolean), seen=new Set();
+   recipients=rows.map((raw,i)=>{
+     const phone=normalize(raw); let issue='';
+     if(!phone) issue='Format tidak valid'; else if(seen.has(phone)) issue='Duplikat';
+     if(phone) seen.add(phone);
+     return {raw,phone,issue,status:issue?'invalid':'pending'};
+   }); render();
+ }
+ function next(){return recipients.findIndex(r=>r.status==='pending');}
+ function render(){
+   const valid=recipients.filter(r=>r.status!=='invalid'), invalid=recipients.filter(r=>r.status==='invalid');
+   const done=recipients.filter(r=>['sent','skipped'].includes(r.status)).length, pending=recipients.filter(r=>r.status==='pending').length, idx=next();
+   $('totalCount').textContent=recipients.length; $('validCount').textContent=valid.length; $('invalidCount').textContent=invalid.length;
+   $('charCount').textContent=message.value.length.toLocaleString('id-ID')+' karakter';
+   $('listLabel').textContent=recipients.length?recipients.length+' baris':'Belum ada nomor';
+   $('queueBadge').textContent=pending+' tersisa'; $('progressText').textContent=done+' dari '+valid.length+' selesai';
+   $('progressBar').style.width=(valid.length?done/valid.length*100:0)+'%';
+   $('nextRecipient').textContent=idx>=0?'+'+recipients[idx].phone:'Antrean selesai';
+   $('openChat').disabled=idx<0||!message.value.trim(); $('markSent').disabled=idx<0; $('skipRecipient').disabled=idx<0;
+   $('recipientList').innerHTML=recipients.length?recipients.map(r=>{
+     const tag=r.status==='invalid'?`<span class="tag bad">${esc(r.issue)}</span>`:r.status==='sent'?'<span class="tag good">Ditandai terkirim</span>':r.status==='skipped'?'<span class="tag">Dilewati</span>':'<span class="tag">Menunggu</span>';
+     return `<div class="phone-row px-3 py-3 flex items-center justify-between gap-3"><div class="min-w-0"><div class="text-sm mono truncate">${esc(r.raw)}</div>${r.phone&&r.phone!==r.raw?`<div class="text-xs text-[#6d6c6b] mono mt-1">+${r.phone}</div>`:''}</div>${tag}</div>`;
+   }).join(''):'<div class="p-4 text-sm text-[#6d6c6b]">Masukkan nomor untuk melihat hasil validasi.</div>';
+ }
+ function say(t){$('feedback').textContent=t;}
+ $('openChat').addEventListener('click',()=>{
+   const i=next(); if(i<0)return; const msg=message.value.trim(); if(!msg){say('Isi pesan terlebih dahulu.');return;}
+   const url='https://wa.me/'+recipients[i].phone+'?text='+encodeURIComponent(msg);
+   const tab=window.open(url,'_blank');
+   if(!tab)say('Pop-up diblokir browser. Izinkan pop-up, lalu coba lagi.');
+   else say('Chat +'+recipients[i].phone+' dibuka. Tekan Kirim di WhatsApp, lalu kembali ke halaman ini.');
+ });
+ $('markSent').addEventListener('click',()=>{const i=next();if(i<0)return;recipients[i].status='sent';say('Nomor +'+recipients[i].phone+' ditandai terkirim oleh Anda.');render();});
+ $('skipRecipient').addEventListener('click',()=>{const i=next();if(i<0)return;recipients[i].status='skipped';say('Nomor +'+recipients[i].phone+' dilewati.');render();});
+ $('clearNumbers').addEventListener('click',()=>{numbers.value='';parse();say('Daftar nomor dikosongkan.');});
+ $('resetStatus').addEventListener('click',()=>{recipients.forEach(r=>{if(r.status!=='invalid')r.status='pending';});say('Status antrean direset.');render();});
+ $('exportCsv').addEventListener('click',()=>{
+   if(!recipients.length){say('Belum ada data untuk diekspor.');return;}
+   const rows=[['Nomor_Asli','Nomor_Internasional','Status'],...recipients.map(r=>[r.raw,r.phone?'+'+r.phone:'',r.status==='invalid'?r.issue:r.status])];
+   const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+   a.href=URL.createObjectURL(blob);a.download='daftar-penerima-whatsapp.csv';a.click();URL.revokeObjectURL(a.href);say('Daftar penerima diekspor ke CSV.');
+ });
+ numbers.addEventListener('input',parse); message.addEventListener('input',render); parse();
+})();
+</script>
+</body></html>
